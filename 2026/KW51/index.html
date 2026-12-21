@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Security Breach of the Week KW51</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap">
+<style>
+/* Layout: Titelkopf, fünf Karten nebeneinander (Handy untereinander), darunter Timeline und Notes. Dark-first, bewusst einthemig. */
+:root {
+  --bg: #0b0a12;
+  --panel: #14121f;
+  --panel-2: #1a1729;
+  --line: #2b2742;
+  --fg: #e6e4f2;
+  --dim: #8f8aa8;
+  --pink: #ff2e93;
+  --cyan: #22e5ff;
+  --warn: #ffb020;
+  --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.55;
+  padding-block: 28px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  background-image:
+    radial-gradient(600px 300px at 8% -5%, rgba(255,46,147,.16), transparent 70%),
+    radial-gradient(600px 300px at 95% 0%, rgba(34,229,255,.12), transparent 70%);
+  background-repeat: no-repeat;
+}
+.wrap { max-width: 1680px; margin: 0 auto; }
+a { color: var(--cyan); text-underline-offset: 3px; overflow-wrap: anywhere; }
+a:focus-visible, summary:focus-visible { outline: 2px solid var(--pink); outline-offset: 2px; }
+
+header { margin-bottom: 28px; }
+.kicker { color: var(--pink); font-weight: 700; letter-spacing: .12em; font-size: 12px; text-shadow: 0 0 12px rgba(255,46,147,.6); }
+h1 { margin: 6px 0 4px; font-size: clamp(22px, 4.2vw, 40px); line-height: 1.15; font-weight: 700; letter-spacing: -.01em; text-wrap: balance; }
+h1 .sub { color: var(--cyan); text-shadow: 0 0 16px rgba(34,229,255,.45); }
+.range { color: var(--dim); }
+.legend { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px 16px; color: var(--dim); font-size: 12px; }
+.legend b { color: var(--fg); font-weight: 500; }
+
+.grid { display: grid; gap: 14px; grid-template-columns: 1fr; }
+@media (min-width: 720px)  { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1100px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1500px) { .grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.card:hover { border-color: var(--pink); box-shadow: 0 0 0 1px var(--pink), 0 0 24px rgba(255,46,147,.18); }
+.card-head { display: flex; gap: 10px; align-items: baseline; }
+.num { color: var(--pink); font-weight: 700; font-size: 22px; line-height: 1; }
+.card h2 { margin: 0; font-size: 15px; line-height: 1.3; font-weight: 700; text-wrap: balance; }
+.cvss { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.pill { display: inline-block; padding: 2px 8px; border: 1px solid var(--line); border-radius: 2px; font-size: 11px; font-weight: 500; white-space: nowrap; }
+.pill.crit { color: var(--pink); border-color: var(--pink); background: rgba(255,46,147,.1); }
+.pill.high { color: var(--warn); border-color: var(--warn); background: rgba(255,176,32,.08); }
+.pill.live { color: #fff; background: var(--pink); border-color: var(--pink); }
+.pill.poc { color: var(--cyan); border-color: var(--cyan); background: rgba(34,229,255,.08); }
+.pill.unc { color: var(--dim); border-style: dashed; }
+.cve { color: var(--cyan); font-weight: 500; overflow-wrap: anywhere; }
+dl { margin: 0; display: grid; gap: 10px; }
+dt { color: var(--dim); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 2px; }
+dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.flag { color: var(--warn); }
+.links { margin-top: auto; padding-top: 10px; border-top: 1px dashed var(--line); display: grid; gap: 4px; font-size: 12px; }
+.links .t { color: var(--dim); }
+
+section.block { margin-top: 36px; }
+h3 { margin: 0 0 14px; font-size: 14px; letter-spacing: .12em; color: var(--pink); font-weight: 700; }
+h3 span { color: var(--dim); font-weight: 400; letter-spacing: 0; }
+
+.timeline { list-style: none; margin: 0; padding: 0; border-left: 1px solid var(--line); display: grid; gap: 0; }
+.timeline li { position: relative; padding: 8px 0 8px 22px; display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 12px; }
+.timeline li::before { content: ""; position: absolute; left: -4px; top: 15px; width: 7px; height: 7px; background: var(--cyan); box-shadow: 0 0 10px var(--cyan); }
+.timeline li.empty::before { background: var(--line); box-shadow: none; }
+.timeline .d { color: var(--cyan); font-weight: 700; }
+.timeline li.empty .d, .timeline li.empty .e { color: var(--dim); }
+.timeline .ref { color: var(--pink); }
+@media (max-width: 480px) { .timeline li { grid-template-columns: 1fr; gap: 0; } }
+
+.notes { display: grid; gap: 14px; grid-template-columns: 1fr; }
+@media (min-width: 900px) { .notes { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.note { background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 16px; min-width: 0; }
+.note h4 { margin: 0 0 8px; font-size: 12px; letter-spacing: .1em; }
+.note.fact h4 { color: var(--cyan); }
+.note.assume h4 { color: var(--warn); }
+.note.hyp h4 { color: var(--pink); }
+.note ul { margin: 0; padding-left: 18px; display: grid; gap: 8px; }
+
+.prio { background: var(--panel-2); border: 1px solid var(--pink); border-radius: 4px; padding: 16px; box-shadow: 0 0 28px rgba(255,46,147,.12); }
+.prio ol { margin: 0; padding-left: 20px; display: grid; gap: 10px; }
+.prio li::marker { color: var(--pink); font-weight: 700; }
+
+footer { margin-top: 36px; color: var(--dim); font-size: 12px; border-top: 1px solid var(--line); padding-top: 14px; }
+@media (prefers-reduced-motion: no-preference) { .card { transition: border-color .15s, box-shadow .15s; } }
+</style>
+
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="kicker">&gt;_ WEEKLY THREAT DIGEST</div>
+  <h1>SECURITY BREACH OF THE WEEK<br><span class="sub">/ Dezember 2026 – KW 51</span></h1>
+  <div class="range">Zeitraum 11.–18. Dezember 2026 (ISO-Woche 51: 14.–20.12.), Stand Freitag, 18.12.2026, Primärquellen abgeglichen am 21.12.2026</div>
+  <div class="legend">
+    <span><b>CVSS</b> mit Quelle, wo genannt</span>
+    <span><b>unbestätigt</b> = nicht gegen Primärquelle geprüft</span>
+    <span><b>widersprüchlich</b> = Quellen weichen ab</span>
+  </div>
+</header>
+
+<main>
+<div class="grid">
+
+<article class="card">
+  <div class="card-head"><span class="num">1</span><h2>Fortinet FortiWeb: Auth-Bypass per Path Traversal</h2></div>
+  <div class="cvss"><span class="cve">CVE-2026-142383</span><span class="pill crit">CVSS 9.8 Critical</span><span class="pill unc">Quelle: Fortinet PSIRT, CVSS 3.1</span></div>
+  <div class="cvss"><span class="pill live">Aktiv ausgenutzt</span><span class="pill poc">CISA KEV 16.12.</span></div>
+  <dl>
+    <div><dt>Schwachstelle</dt><dd>Path Traversal in der GUI-Komponente erlaubt einem unauthentifizierten Angreifer, die Authentifizierung zu umgehen und Anfragen als Administrator auszuführen. Angreifer legten Backdoor-Admin-Konten an.</dd></div>
+    <div><dt>Betroffen</dt><dd>FortiWeb 8.0.2–8.0.5, 7.6.5–7.6.9, 7.4.10–7.4.13, 7.2.12</dd></div>
+    <div><dt>Ausnutzung</dt><dd>Advisory seit 9.12., Fortinet vermerkt am 18.12. „Known Exploited: Yes“ und nennt fünf IoC-IPs. Erste Ausnutzung in Honeypots am 15.12. (Lava Security), sechs Tage nach dem Advisory. Innerhalb von knapp zwei Stunden Konfigurationsdiebstahl und Passwort-Recovery beobachtet. KEV seit 16.12., Frist 19.12.</dd></div>
+    <div><dt>Fix / Workaround</dt><dd>Update auf <b>8.0.6</b>, <b>7.6.10</b>, <b>7.4.14</b> bzw. <b>7.2.13</b>. <span class="flag">Das Update entfernt bereits angelegte Backdoor-Konten nicht.</span> Workaround laut Fortinet: HTTP/HTTPS auf internetseitigen Interfaces deaktivieren. Bei Verdacht Secrets rotieren.</dd></div>
+  </dl>
+  <div class="links">
+    <span class="t">Sekundär</span>
+    <a href="https://thehackernews.com/2026/12/hackers-exploit-critical-fortiweb-flaw.html" target="_blank" rel="noopener">The Hacker News, 17.12.</a>
+    <span class="t">Primär (abgerufen 21.12.)</span>
+    <a href="https://www.fortiguard.com/psirt/FG-IR-26-280" target="_blank" rel="noopener">Fortinet FG-IR-26-280</a>
+  </div>
+</article>
+
+<article class="card">
+  <div class="card-head"><span class="num">2</span><h2>SAP NetWeaver AS ABAP: SAML-Assertion-Bypass</h2></div>
+  <div class="cvss"><span class="cve">CVE-2026-120017</span><span class="pill crit">CVSS 10.0 Critical</span><span class="pill unc">Quelle: SAP (CNA) via NVD, CVSS 3.1</span></div>
+  <div class="cvss"><span class="pill live">Aktiv ausgenutzt</span><span class="pill poc">CISA KEV 16.12.</span></div>
+  <dl>
+    <div><dt>Schwachstelle</dt><dd>Signierte SAML-Assertions werden nicht ausreichend geprüft. Mit gefälschten SAML-Antworten und einem existierenden Benutzernamen gelingt die Anmeldung als beliebiger ABAP-Benutzer, auch als DDIC oder SAP*.</dd></div>
+    <div><dt>Betroffen</dt><dd>SAP NetWeaver AS ABAP und ABAP Platform (SAML2 Service Provider): SAP_BASIS 702, 731, 740, 750–758, 816, 920–922 (laut NVD). Nur mit aktiviertem SAML 2.0 am Assertion Consumer Service bzw. ICF-Service.</dd></div>
+    <div><dt>Ausnutzung</dt><dd>Automatisierte Angriffe mit eigenen Tools (Onapsis), weltweites Scanning, kein öffentlicher Exploit-Code bekannt. Ausnutzung in der zweiten Dezemberwoche festgestellt. KEV-Frist: 19.12.</dd></div>
+    <div><dt>Fix / Workaround</dt><dd>Fix im SAP Security Patch Day vom 10.11.2026, Security Note <b>3849308</b> (laut NVD-Referenz; Inhalt hinter SAP-Login, nicht eingesehen). Prüfen: SAML-POST-Bursts, privilegierte Logons, neue Benutzer, Rollenänderungen, ungewöhnliche RFC-Aufrufe.</dd></div>
+  </dl>
+  <div class="links">
+    <span class="t">Sekundär</span>
+    <a href="https://thehackernews.com/2026/12/hackers-exploit-cvss-100-sap-netweaver.html" target="_blank" rel="noopener">The Hacker News, 16.12.</a>
+    <span class="t">Primär / Behörde (abgerufen 21.12.)</span>
+    <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-120017" target="_blank" rel="noopener">NVD CVE-2026-120017</a>
+    <a href="https://me.sap.com/notes/3849308" target="_blank" rel="noopener">SAP Note 3849308 (Login nötig, nicht eingesehen)</a>
+  </div>
+</article>
+
+<article class="card">
+  <div class="card-head"><span class="num">3</span><h2>Barracuda Email Security Gateway: Root-Zugriff</h2></div>
+  <div class="cvss"><span class="cve">CVE-2026-151754</span><span class="pill crit">CVSS 9.2 (v4.0) Critical</span><span class="pill unc">Quelle: Barracuda/Mandiant (v4.0), NVD v3.1: 9.8</span></div>
+  <div class="cvss"><span class="pill live">Aktiv ausgenutzt (begrenzt)</span><span class="pill poc">CISA KEV 17.12.</span></div>
+  <dl>
+    <div><dt>Schwachstelle</dt><dd>Unauthentifizierte Command Injection (CWE-306, CWE-78): Eine Komponente des Web-Interface verlangt keine Authentifizierung und verarbeitet Log-Inhalte unsicher. Angreifer platzieren präparierte Inhalte im Log und lösen die Komponente aus. Beobachtet: Root-Zugriff, persistente Dateien, gelöschte Log-Einträge.</dd></div>
+    <div><dt>Betroffen</dt><dd>Alle ESG-Firmware-Versionen vor 9.4.0.033. Andere Barracuda-Produkte laut Artikel nicht betroffen.</dd></div>
+    <div><dt>Ausnutzung</dt><dd>Barracuda bestätigt Ausnutzung bei einer begrenzten Zahl von Appliances. Beginn, Opferzahl und Datenabfluss unbekannt. KEV seit 17.12., Frist 20.12. Am 18.12. hat Barracuda sechs IoC-IPs veröffentlicht.</dd></div>
+    <div><dt>Fix / Workaround</dt><dd>Patch <b>BNSF-40690</b> für 9.4.x, 9.3.x, 9.2.x. Für 9.1.x und älter kein Patch, Upgrade auf <b>9.4.0.033</b>. Barracuda rollt den Patch automatisch aus: Anwendung prüfen, nicht nur die Firmware-Version. Web-Interface auf vertrauenswürdige Netze beschränken. Patchen entfernt vorhandene Kompromittierung nicht.</dd></div>
+  </dl>
+  <div class="links">
+    <span class="t">Sekundär</span>
+    <a href="https://thehackernews.com/2026/12/hackers-exploit-critical-barracuda-flaw.html" target="_blank" rel="noopener">The Hacker News, 17.12.</a>
+    <span class="t">Primär (Barracuda abgerufen 21.12., Mandiant nur als NVD-Referenz)</span>
+    <a href="https://trust.barracuda.com/security/cve-2026-151754" target="_blank" rel="noopener">Barracuda Advisory</a>
+    <a href="https://github.com/mandiant/Vulnerability-Disclosures/blob/master/2026/MNDT-2026-0059.md" target="_blank" rel="noopener">Mandiant MNDT-2026-0059</a>
+  </div>
+</article>
+
+<article class="card">
+  <div class="card-head"><span class="num">4</span><h2>Microsoft IIS: Zugriffsbeschränkungen umgehbar (Zero-Day)</h2></div>
+  <div class="cvss"><span class="cve">CVE-2026-105519</span><span class="pill high">CVSS 8.1 (v3.1)</span><span class="pill crit">MSRC-Severity: Critical</span><span class="pill poc">Quelle: Microsoft</span></div>
+  <div class="cvss"><span class="pill live">Aktiv ausgenutzt</span><span class="pill poc">CISA KEV 10.12.</span></div>
+  <dl>
+    <div><dt>Schwachstelle</dt><dd>Microsoft führt die Lücke als Remote Code Execution (CWE-41, Pfadäquivalenz). Ein unauthentifizierter Angreifer kann je nach Anwendungskonfiguration Zugriffsbeschränkungen umgehen, Informationen abgreifen, einen DoS auslösen oder im schlimmsten Fall Code ausführen. Voraussetzung (AC:H): ASP.NET Forms Authentication oder URL-basierte Autorisierung.</dd></div>
+    <div><dt>Betroffen</dt><dd>Windows Server 2022 und 2025, Windows 10 (1607, 1809, 21H2, 22H2), Windows 11 (24H2 bis 26H2). Server 2016 und 2019 nennt nur NSFOCUS, die MSRC-Produktliste wurde nicht eingesehen: <span class="flag">unbestätigt</span>. Censys: etwa 72.000 Hosts mit passender Konfiguration (keine Zahl bestätigt verwundbarer Server).</dd></div>
+    <div><dt>Ausnutzung</dt><dd>MSRC: „Exploitation Detected“, Lücke öffentlich bekannt (Publicly Disclosed: Yes), Urheber unbekannt. KEV seit 10.12., Frist 13.12. Out-of-band-Update am 10.12. (Donnerstag), also einen Tag vor dem Berichtszeitraum, Berichterstattung bis 14.12.</dd></div>
+    <div><dt>Fix / Workaround</dt><dd>Kumulative Out-of-band-Updates, u. a. KB5143584 (Server 2022), KB5143580 (Server 2025), KB5143583 (Win 10 21H2/22H2); Schutz erst nach Neustart. Enthält auch den Fix für NemesIIS (CVE-2026-142748). Bei Verdacht ASP.NET-Machine-Keys prüfen: Rotation allein genügt nicht. Übergang: Azure-WAF-Regeln.</dd></div>
+  </dl>
+  <div class="links">
+    <span class="t">Primär (MSRC-API abgerufen 21.12.)</span>
+    <a href="https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-105519" target="_blank" rel="noopener">MSRC CVE-2026-105519</a>
+    <span class="t">Sekundär</span>
+    <a href="https://www.bleepingcomputer.com/news/security/microsoft-releases-emergency-patch-for-new-iis-zero-day-exploited-in-attacks/" target="_blank" rel="noopener">BleepingComputer, 10.12.</a>
+    <a href="https://www.securityweek.com/microsoft-ships-out-of-band-fix-for-another-exploited-iis-flaw/" target="_blank" rel="noopener">SecurityWeek, 11.12.</a>
+    <a href="https://securityboulevard.com/2026/12/microsoft-iis-remote-code-execution-vulnerability-cve-2026-105519-advisory/" target="_blank" rel="noopener">NSFOCUS via Security Boulevard, 14.12.</a>
+  </div>
+</article>
+
+<article class="card">
+  <div class="card-head"><span class="num">5</span><h2>Vite Dev-Server: Code-Ausführung, Implant stiehlt KI-Tool-Zugangsdaten</h2></div>
+  <div class="cvss"><span class="cve">CVE-2026-140097</span><span class="pill crit">CVSS 9.8 (v3.1, NVD)</span><span class="pill crit">9.1 (v4.0, GitHub)</span></div>
+  <div class="cvss"><span class="pill live">Aktiv ausgenutzt</span><span class="pill poc">CISA KEV 11.12.</span></div>
+  <dl>
+    <div><dt>Schwachstelle</dt><dd>Anfragebasierte Modulbezeichner zweier virtueller Module werden ohne Escaping in generiertes JavaScript eingefügt. Ein unauthentifizierter Angreifer kann lokale Dateien auslesen und Code im Dev-Server-Prozess ausführen.</dd></div>
+    <div><dt>Betroffen</dt><dd>Vite ab 4.0.0 bis zu den Fixed Versions, vite-plus vor 1.5.1. Nur bei netzwerkerreichbarem Dev-Server (<code>--host</code> bzw. <code>server.host</code>).</dd></div>
+    <div><dt>Ausnutzung</dt><dd>CVE seit 30.11. veröffentlicht. Ausnutzung beobachtet am 12.12. (Lupovis). Der Implant greift Zugangsdaten von KI-Coding-Tools ab. 48 Adressen in 39 Netzwerken und 20 Ländern. KEV-Frist: 14.12.</dd></div>
+    <div><dt>Fix / Workaround</dt><dd>Vite <b>6.4.6</b>, <b>7.3.8</b>, <b>8.1.7</b>, <b>8.2.5</b> (laut NVD-Referenzen auf die Changelogs), zusätzlich <b>8.3.7</b> und vite-plus <b>1.5.1</b> (laut Debian Security Tracker). Dev-Server nicht an Netzwerkschnittstellen binden. Zugangsdaten bei Verdacht rotieren.</dd></div>
+  </dl>
+  <div class="links">
+    <span class="t">Sekundär</span>
+    <a href="https://thehackernews.com/2026/12/attackers-exploit-critical-vite-bug-to.html" target="_blank" rel="noopener">The Hacker News, 14.12.</a>
+    <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-140097" target="_blank" rel="noopener">NVD CVE-2026-140097 (abgerufen 21.12.)</a>
+    <a href="https://security-tracker.debian.org/tracker/CVE-2026-140097" target="_blank" rel="noopener">Debian Security Tracker (Fixed Versions)</a>
+    <a href="https://buttondown.com/exploit-bulletin/archive/the-exploit-bulletin-saturday-december-12-2026-3/" target="_blank" rel="noopener">The Exploit Bulletin, 12.12. (KEV-Datum)</a>
+  </div>
+</article>
+
+</div>
+
+<section class="block">
+  <h3>TIMELINE <span>/ nur belegte Ereignisse</span></h3>
+  <ul class="timeline">
+    <li><span class="d">10.12.</span><span class="e">Microsoft veröffentlicht Out-of-band-Updates für IIS-Zero-Day <span class="ref">#4</span>, CISA nimmt die Lücke am selben Tag in KEV auf (Vortag des Zeitraums, Berichte bis 14.12.).</span></li>
+    <li><span class="d">11.12.</span><span class="e">CISA nimmt Vite CVE-2026-140097 <span class="ref">#5</span> in den KEV-Katalog auf.</span></li>
+    <li><span class="d">12.12.</span><span class="e">Lupovis beobachtet Ausnutzung von Vite <span class="ref">#5</span>.</span></li>
+    <li class="empty"><span class="d">13.12.</span><span class="e">Kein belegtes Ereignis zu den fünf Einträgen gefunden.</span></li>
+    <li><span class="d">14.12.</span><span class="e">The Hacker News berichtet über die Vite-Ausnutzung <span class="ref">#5</span>.</span></li>
+    <li><span class="d">15.12.</span><span class="e">Erste Ausnutzung von FortiWeb CVE-2026-142383 <span class="ref">#1</span> in Honeypots (Lava Security).</span></li>
+    <li><span class="d">16.12.</span><span class="e">CISA nimmt SAP <span class="ref">#2</span> und FortiWeb <span class="ref">#1</span> in KEV auf. Barracuda veröffentlicht Advisory und Patch für CVE-2026-151754 <span class="ref">#3</span>.</span></li>
+    <li><span class="d">17.12.</span><span class="e">CISA nimmt Barracuda ESG <span class="ref">#3</span> in KEV auf (Frist 20.12.). Presseberichte zu FortiWeb <span class="ref">#1</span> und Barracuda <span class="ref">#3</span>.</span></li>
+    <li><span class="d">18.12.</span><span class="e">Fortinet vermerkt im FortiWeb-Advisory „Known Exploited: Yes“ und nennt IoCs <span class="ref">#1</span>. Barracuda veröffentlicht IoCs <span class="ref">#3</span>.</span></li>
+  </ul>
+</section>
+
+<section class="block">
+  <h3>NOTES <span>/ Einordnung</span></h3>
+  <div class="notes">
+    <div class="note fact">
+      <h4>FAKT</h4>
+      <ul>
+        <li>Alle fünf Einträge sind laut Herstellern bzw. CISA aktiv ausgenutzt und stehen im CISA-KEV-Katalog (Stand 18.12.: IIS 10.12., Vite 11.12., FortiWeb und SAP 16.12., Barracuda 17.12.).</li>
+        <li>Bei FortiWeb, Barracuda und IIS/ASP.NET hinterlässt die Ausnutzung Persistenz (Backdoor-Admin-Konten, Dateien und Tasks, Machine-Keys). Ein Patch bereinigt das laut Quellen nicht.</li>
+        <li>Am 21.12. gegen Primärquellen abgeglichen: Fortinet-Advisory, Barracuda-Advisory, MSRC-API, NVD und CISA-KEV-Katalog. Nicht eingesehen: SAP Note 3849308 (Login), MSRC-Produktliste, Mandiant-Advisory.</li>
+        <li>Zwischen Fortinet-Advisory (9.12.) und erster beobachteter Ausnutzung von FortiWeb (15.12.) lagen sechs Tage.</li>
+        <li>Fortinet nennt im Advisory, die FortiWeb-Lücke sei intern von der Fortinet Product Security mit dem KI-Modell „Claude Mythos“ gefunden worden.</li>
+      </ul>
+    </div>
+    <div class="note assume">
+      <h4>ANNAHME</h4>
+      <ul>
+        <li>IIS <span class="ref" style="color:var(--pink)">#4</span> ist aufgenommen, obwohl das Out-of-band-Update einen Tag vor dem Zeitraum liegt, weil Berichterstattung und Patch-Rollout in die Woche fallen.</li>
+        <li>Nicht gewertet, da vor dem 11.12.: Exchange-Zero-Day CVE-2026-145693 (7.12., laut Berichten ohne Patch, nur Mitigation; aktueller Status nicht geprüft), F5 BIG-IP APM CVE-2026-145717 und FortiManager CVE-2026-147577 (9./10.12.).</li>
+        <li>Die Auswahl ist eine Priorisierung aus gefundenen Quellen, keine vollständige Wochenübersicht.</li>
+      </ul>
+    </div>
+    <div class="note hyp">
+      <h4>HYPOTHESE</h4>
+      <ul>
+        <li>Die Häufung von Perimeter- und Management-Produkten (WAF, Mail-Gateway, Webserver, SSO-Pfade) könnte auf einen Angreiferfokus auf Edge-Systeme hindeuten. Das ist aus fünf Fällen nicht belegt.</li>
+        <li>Die Angriffe auf Dev-Server mit Zugriff auf KI-Coding-Tools könnten ein Einzelfall sein. Für einen Trend gibt es keinen Beleg.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="block">
+  <h3>PRIORITÄT FÜR REGULIERTE UMGEBUNGEN <span>/ max. 3</span></h3>
+  <div class="prio">
+    <ol>
+      <li><b>SAP NetWeaver AS ABAP (#2):</b> Stand des November-Patch-Days verifizieren, wo SAML aktiv ist. Logs auf SAML-Bursts und Anmeldungen privilegierter Konten prüfen. Relevant für Versorger und öffentlichen Sektor.</li>
+      <li><b>FortiWeb (#1) und Barracuda ESG (#3):</b> Update und zusätzlich Admin-Konten, Dateien, geplante Tasks sowie Log-Lücken prüfen. Management-Zugänge nicht aus dem Internet erreichbar lassen.</li>
+      <li><b>IIS/ASP.NET (#4):</b> Out-of-band-Update mit Neustart einspielen, ASP.NET-Machine-Keys auf Kompromittierung prüfen. Gilt auch für den NemesIIS-Fix (CVE-2026-142748), der im selben Update enthalten ist.</li>
+    </ol>
+  </div>
+</section>
+</main>
+
+<footer>
+  Stand: 18.12.2026, Primärquellen abgeglichen am 21.12.2026. Nicht abgerufen: cve.org, SAP-Support-Portal (Login). Zwei SANS-Treffer stammten aus früheren Zeiträumen und wurden nicht verwendet.
+</footer>
+</div>
+
+</body>
+</html>
